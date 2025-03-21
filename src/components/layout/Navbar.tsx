@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, Users, TacticalBoard, DollarSign, Gamepad2 } from 'lucide-react';
+import { Calendar, Users, LayoutGrid, DollarSign, Gamepad2 } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
 
 const Navbar = () => {
@@ -36,7 +36,7 @@ const Navbar = () => {
             <span>Team</span>
           </Link>
           <Link to="/tactics" className={`nav-item flex items-center gap-2 ${isActive('/tactics') ? 'active' : ''}`}>
-            <TacticalBoard className="h-4 w-4" />
+            <LayoutGrid className="h-4 w-4" />
             <span>Tactics</span>
           </Link>
           <Link to="/match" className={`nav-item flex items-center gap-2 ${isActive('/match') ? 'active' : ''}`}>
