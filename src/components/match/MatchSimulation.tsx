@@ -4,10 +4,12 @@ import { useGame } from '@/contexts/GameContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Play, Pause, SkipForward, MessageSquare, ArrowUp, ArrowDown, Clipboard, Users, RefreshCw } from 'lucide-react';
+import { Play, Pause, SkipForward, MessageSquare, ArrowUp, ArrowDown, Clipboard, Users, RefreshCw, Table } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import SubstitutionPanel from './SubstitutionPanel';
+import LeagueTable from './LeagueTable';
 
 const getRandomInt = (min: number, max: number) => {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -89,7 +91,7 @@ const createSubstitutes = (team: 'home' | 'away'): PlayerPosition[] => {
 };
 
 const MatchSimulation = () => {
-  const { state } = useGame();
+  const { state, dispatch } = useGame();
   const { currentTeam, upcomingMatches } = state;
   
   const [score, setScore] = useState({ home: 0, away: 0 });
@@ -97,10 +99,10 @@ const MatchSimulation = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [matchEvents, setMatchEvents] = useState<MatchEvent[]>([]);
   const [positions, setPositions] = useState<PlayerPosition[]>([]);
-  const [substitutes, setSubstitutes] = useState<{home: PlayerPosition[], away: PlayerPosition[]}>({
+  const [substitutes, setSubstitutes] = useState<{home: PlayerPosition[], away: PlayerPosition[]}>(({
     home: createSubstitutes('home'),
     away: createSubstitutes('away')
-  });
+  }));
   const [ball, setBall] = useState<Ball>(initialBall);
   const [stats, setStats] = useState({
     possession: [50, 50],
@@ -109,11 +111,15 @@ const MatchSimulation = () => {
     corners: [0, 0],
     fouls: [0, 0],
     throwIns: [0, 0],
-    freeKicks: [0, 0]
+    freeKicks: [0, 0],
+    yellowCards: [0, 0],
+    redCards: [0, 0]
   });
   const [gameSpeed, setGameSpeed] = useState<number>(1);
   const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null);
   const [selectedSubstitute, setSelectedSubstitute] = useState<string | null>(null);
+  const [teamTactic, setTeamTactic] = useState('balanced');
+  const [displayTabType, setDisplayTabType] = useState<string>('events');
   const simulationInterval = useRef<NodeJS.Timeout | null>(null);
   
   const nextMatch = upcomingMatches?.[0] || null;
@@ -152,6 +158,31 @@ const MatchSimulation = () => {
       });
       
       setPositions(enhancedPositions);
+      
+      // Initialize substitutes with real player data
+      const homeSubstitutes = currentTeam.players.slice(11, 16).map((player, idx) => ({
+        id: `h${12 + idx}`,
+        x: 0,
+        y: 0,
+        team: 'home' as const,
+        number: 12 + idx,
+        name: player.name.split(' ').pop() || `SUB ${idx + 1}`
+      }));
+      
+      const awayTeam = nextMatch.awayTeam;
+      const awaySubstitutes = awayTeam.players.slice(11, 16).map((player, idx) => ({
+        id: `a${12 + idx}`,
+        x: 0,
+        y: 0,
+        team: 'away' as const,
+        number: 12 + idx,
+        name: player.name.split(' ').pop() || `SUB ${idx + 1}`
+      }));
+      
+      setSubstitutes({
+        home: homeSubstitutes.length > 0 ? homeSubstitutes : createSubstitutes('home'),
+        away: awaySubstitutes.length > 0 ? awaySubstitutes : createSubstitutes('away')
+      });
     } else {
       setPositions(initialPositions);
     }
@@ -186,7 +217,7 @@ const MatchSimulation = () => {
         clearInterval(simulationInterval.current);
       }
     };
-  }, [isPlaying, gameSpeed, minute]);
+  }, [isPlaying, gameSpeed, minute, teamTactic]);
   
   const updateMatchSimulation = () => {
     // Advance match time
@@ -194,9 +225,47 @@ const MatchSimulation = () => {
       const newMinute = prev + 1;
       if (newMinute >= 90) {
         setIsPlaying(false);
-        toast("Match finished!", {
-          description: `Final Score: ${nextMatch?.homeTeam.name} ${score.home} - ${score.away} ${nextMatch?.awayTeam.name}`
-        });
+        
+        // Save match result when finished
+        if (nextMatch) {
+          const scorers = matchEvents
+            .filter(event => event.type === 'goal')
+            .map(event => {
+              const team = event.team === 'home' ? nextMatch.homeTeam : nextMatch.awayTeam;
+              const playerIndex = getRandomInt(0, 10); // Random player as scorer
+              return {
+                player: team.players[playerIndex],
+                minute: event.minute,
+                teamId: team.id
+              };
+            });
+          
+          const finalMatch = {
+            ...nextMatch,
+            played: true,
+            result: {
+              homeScore: score.home,
+              awayScore: score.away,
+              scorers,
+              stats: {
+                possession: stats.possession as [number, number],
+                shots: stats.shots as [number, number],
+                shotsOnTarget: stats.shotsOnTarget as [number, number],
+                corners: stats.corners as [number, number],
+                fouls: stats.fouls as [number, number],
+                yellowCards: stats.yellowCards as [number, number],
+                redCards: stats.redCards as [number, number]
+              }
+            }
+          };
+          
+          // Dispatch match result to update game state and league table
+          dispatch({ type: 'SIMULATE_MATCH', payload: finalMatch });
+          
+          toast("Match finished!", {
+            description: `Final Score: ${nextMatch.homeTeam.name} ${score.home} - ${score.away} ${nextMatch.awayTeam.name}`
+          });
+        }
       }
       return newMinute;
     });
@@ -215,14 +284,26 @@ const MatchSimulation = () => {
             newBall.x = playerWithBall.x;
             newBall.y = playerWithBall.y;
             
+            // Adjust chance based on team tactic
+            let passingChance = 0.2; // default
+            let turnoverChance = 0.05; // default
+            
+            if (teamTactic === 'attacking') {
+              passingChance = 0.3; // More aggressive passing
+              turnoverChance = 0.08; // Higher risk of losing the ball
+            } else if (teamTactic === 'defensive') {
+              passingChance = 0.15; // More cautious passing
+              turnoverChance = 0.03; // Lower risk of losing the ball
+            }
+            
             // Random chance to pass or lose the ball
             const eventChance = Math.random();
-            if (eventChance < 0.2) { // 20% chance to lose possession or pass
+            if (eventChance < passingChance) { // chance to lose possession or pass
               // Find a random player from the same team to pass to
               const teamPlayers = positions.filter(p => p.team === playerWithBall.team && p.id !== playerWithBall.id);
               const targetPlayer = teamPlayers[Math.floor(Math.random() * teamPlayers.length)];
               
-              if (eventChance < 0.05) { // 5% chance to lose possession
+              if (eventChance < turnoverChance) { // chance to lose possession
                 // Find a random player from the opposite team
                 const oppositeTeam = playerWithBall.team === 'home' ? 'away' : 'home';
                 const oppositeTeamPlayers = positions.filter(p => p.team === oppositeTeam);
@@ -345,8 +426,16 @@ const MatchSimulation = () => {
               ((scoringTeam === 'home' && p.y < 20) || (scoringTeam === 'away' && p.y > 80))
             );
             
-            // Check if it's a goal (70% chance if there's a shot)
-            if (newBall.possessionTeam === scoringTeam && Math.random() < 0.7) {
+            // Adjust goal chance based on team tactic
+            let goalChance = 0.7; // default
+            if (scoringTeam === 'home' && teamTactic === 'attacking') {
+              goalChance = 0.8; // Better chance when attacking
+            } else if (scoringTeam === 'home' && teamTactic === 'defensive') {
+              goalChance = 0.6; // Worse chance when defensive
+            }
+            
+            // Check if it's a goal
+            if (newBall.possessionTeam === scoringTeam && Math.random() < goalChance) {
               // Goal!
               setScore(prev => ({
                 ...prev,
@@ -472,8 +561,19 @@ const MatchSimulation = () => {
         let xMovement = (Math.random() - 0.5) * 3; // Random movement in x direction
         let yMovement = (Math.random() - 0.5) * 3; // Random movement in y direction
         
+        // Adjust movement based on team tactic (for home team)
+        if (player.team === 'home') {
+          if (teamTactic === 'attacking') {
+            // More aggressive forward positioning in attacking mode
+            yMovement -= 0.5; // Bias toward attacking
+          } else if (teamTactic === 'defensive') {
+            // More defensive positioning
+            yMovement += 0.5; // Bias toward defending
+          }
+        }
+        
         // Add attraction to ball
-        const ballAttractionStrength = 0.3;
+        const ballAttractionStrength = player.team === 'home' && teamTactic === 'pressing' ? 0.5 : 0.3;
         if (ball.inPlay) {
           // Players move toward the ball, especially if it's near
           const distanceToBall = Math.sqrt(
@@ -560,6 +660,12 @@ const MatchSimulation = () => {
         // Add event
         if (Math.random() < 0.3) {
           // Yellow card
+          setStats(prev => {
+            const newStats = { ...prev };
+            newStats.yellowCards[foulTeam === 'home' ? 0 : 1]++;
+            return newStats;
+          });
+          
           setMatchEvents(prev => [...prev, {
             id: `event-${Date.now()}`,
             minute,
@@ -598,9 +704,17 @@ const MatchSimulation = () => {
     
     // Possession updates
     if (minute % 5 === 0) {
+      // Adjust possession based on team tactic
+      let homePossBias = 0;
+      if (teamTactic === 'possession') {
+        homePossBias = 10; // More possession when in possession tactic
+      } else if (teamTactic === 'counter-attack') {
+        homePossBias = -10; // Less possession in counter-attack
+      }
+      
       setStats(prev => {
         const possession = prev.possession;
-        const randomShift = (Math.random() - 0.5) * 10; // -5 to +5
+        const randomShift = (Math.random() - 0.5) * 10 + homePossBias; // -5 to +5 plus tactic bias
         let homePoss = possession[0] + randomShift;
         if (homePoss < 30) homePoss = 30;
         if (homePoss > 70) homePoss = 70;
@@ -621,6 +735,11 @@ const MatchSimulation = () => {
   }
   
   const isHomeTeam = currentTeam.id === nextMatch.homeTeam.id;
+  
+  const handleTeamInstructionChange = (tactic: string) => {
+    setTeamTactic(tactic);
+    toast.success(`Team switched to ${tactic} tactic`);
+  };
   
   const togglePlay = () => {
     if (minute >= 90) {
@@ -663,7 +782,9 @@ const MatchSimulation = () => {
         corners: [0, 0],
         fouls: [0, 0],
         throwIns: [0, 0],
-        freeKicks: [0, 0]
+        freeKicks: [0, 0],
+        yellowCards: [0, 0],
+        redCards: [0, 0]
       });
     }
     setIsPlaying(!isPlaying);
@@ -675,9 +796,46 @@ const MatchSimulation = () => {
     
     if (newMinute === 90) {
       setIsPlaying(false);
-      toast("Match finished!", {
-        description: `Final Score: ${nextMatch.homeTeam.name} ${score.home} - ${score.away} ${nextMatch.awayTeam.name}`
-      });
+      
+      // Save match result
+      if (nextMatch) {
+        const finalMatch = {
+          ...nextMatch,
+          played: true,
+          result: {
+            homeScore: score.home,
+            awayScore: score.away,
+            scorers: matchEvents
+              .filter(event => event.type === 'goal')
+              .map(event => {
+                const team = event.team === 'home' ? nextMatch.homeTeam : nextMatch.awayTeam;
+                const playerIndex = getRandomInt(0, 10);
+                return {
+                  player: team.players[playerIndex],
+                  minute: event.minute,
+                  teamId: team.id
+                };
+              }),
+            stats: {
+              possession: stats.possession as [number, number],
+              shots: stats.shots as [number, number],
+              shotsOnTarget: stats.shotsOnTarget as [number, number],
+              corners: stats.corners as [number, number],
+              fouls: stats.fouls as [number, number],
+              yellowCards: stats.yellowCards as [number, number],
+              redCards: stats.redCards as [number, number]
+            }
+          }
+        };
+        
+        dispatch({ type: 'SIMULATE_MATCH', payload: finalMatch });
+        
+        toast("Match finished!", {
+          description: `Final Score: ${nextMatch.homeTeam.name} ${score.home} - ${score.away} ${nextMatch.awayTeam.name}`
+        });
+      }
+      
+      return;
     }
     
     // Simulate some random events during the skipped time
@@ -725,6 +883,7 @@ const MatchSimulation = () => {
           setStats(prev => {
             const newStats = { ...prev };
             newStats.fouls[team === 'home' ? 0 : 1]++;
+            newStats.yellowCards[team === 'home' ? 0 : 1]++;
             return newStats;
           });
           
@@ -757,7 +916,7 @@ const MatchSimulation = () => {
   // Render functions
   const renderPitch = () => {
     return (
-      <div className="relative w-full h-[60vh] bg-emerald-800 border-2 border-white rounded-md overflow-hidden">
+      <div className="relative w-full h-[70vh] bg-emerald-800 border-2 border-white rounded-md overflow-hidden">
         {/* Field markings */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="w-[80%] h-[90%] border-2 border-white" />
@@ -773,13 +932,21 @@ const MatchSimulation = () => {
           <div 
             key={player.id}
             className={`absolute w-4 h-4 rounded-full flex items-center justify-center text-[8px] transform -translate-x-1/2 -translate-y-1/2 font-bold
-              ${player.team === 'home' ? 'bg-blue-500' : 'bg-red-500'}
+              ${player.team === 'home' ? 
+                `bg-[${isHomeTeam ? currentTeam.colors.primary : nextMatch.homeTeam.colors.primary}]` : 
+                `bg-[${isHomeTeam ? nextMatch.awayTeam.colors.primary : currentTeam.colors.primary}]`}
               ${player.highlight ? 'ring-2 ring-yellow-300' : ''}
               ${player.hasBall ? 'ring-2 ring-white' : ''}
             `}
             style={{
               left: `${player.x}%`,
               top: `${player.y}%`,
+              backgroundColor: player.team === 'home' ? 
+                (isHomeTeam ? currentTeam.colors.primary : nextMatch.homeTeam.colors.primary) : 
+                (isHomeTeam ? nextMatch.awayTeam.colors.primary : currentTeam.colors.primary),
+              color: player.team === 'home' ? 
+                (isHomeTeam ? currentTeam.colors.secondary : nextMatch.homeTeam.colors.secondary) : 
+                (isHomeTeam ? nextMatch.awayTeam.colors.secondary : currentTeam.colors.secondary)
             }}
             onClick={() => setSelectedPlayer(player.id)}
           >
@@ -896,6 +1063,11 @@ const MatchSimulation = () => {
             <div className="text-center text-xs text-muted-foreground">Fouls</div>
             <div className="text-left">{stats.fouls[1]}</div>
           </div>
+          <div className="grid grid-cols-3 items-center">
+            <div className="text-right">{stats.yellowCards[0]}</div>
+            <div className="text-center text-xs text-muted-foreground">Yellow Cards</div>
+            <div className="text-left">{stats.yellowCards[1]}</div>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -936,20 +1108,104 @@ const MatchSimulation = () => {
     </Card>
   );
   
+  const renderTeamInstructions = () => (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Team Instructions</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          <div className="grid grid-cols-3 gap-2">
+            <Button 
+              variant={teamTactic === 'attacking' ? "default" : "outline"} 
+              size="sm" 
+              className="flex-1"
+              onClick={() => handleTeamInstructionChange('attacking')}
+            >
+              <ArrowUp className="h-4 w-4 mr-1" />
+              Attack
+            </Button>
+            <Button 
+              variant={teamTactic === 'balanced' ? "default" : "outline"} 
+              size="sm" 
+              className="flex-1"
+              onClick={() => handleTeamInstructionChange('balanced')}
+            >
+              <Clipboard className="h-4 w-4 mr-1" />
+              Balanced
+            </Button>
+            <Button 
+              variant={teamTactic === 'defensive' ? "default" : "outline"} 
+              size="sm" 
+              className="flex-1"
+              onClick={() => handleTeamInstructionChange('defensive')}
+            >
+              <ArrowDown className="h-4 w-4 mr-1" />
+              Defend
+            </Button>
+          </div>
+          
+          <div className="space-y-1">
+            <Button 
+              variant={teamTactic === 'counter-attack' ? "default" : "outline"} 
+              size="sm" 
+              className="w-full justify-start"
+              onClick={() => handleTeamInstructionChange('counter-attack')}
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Counter Attack
+            </Button>
+            <Button 
+              variant={teamTactic === 'possession' ? "default" : "outline"}
+              size="sm" 
+              className="w-full justify-start"
+              onClick={() => handleTeamInstructionChange('possession')}
+            >
+              <Clipboard className="h-4 w-4 mr-2" />
+              Possession
+            </Button>
+            <Button 
+              variant={teamTactic === 'pressing' ? "default" : "outline"}
+              size="sm" 
+              className="w-full justify-start"
+              onClick={() => handleTeamInstructionChange('pressing')}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              High Press
+            </Button>
+          </div>
+          
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="w-full justify-start"
+            onClick={() => {
+              toast.success("Team talk delivered. Players are motivated!");
+            }}
+          >
+            <Users className="h-4 w-4 mr-2" />
+            Team Talk
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+  
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div className="lg:col-span-2 space-y-4">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="space-y-4">
         {renderMatchInfo()}
         {renderControls()}
         {renderPitch()}
       </div>
       
       <div className="space-y-4">
-        <Tabs defaultValue="events">
-          <TabsList className="w-full">
+        <Tabs defaultValue="events" value={displayTabType} onValueChange={setDisplayTabType}>
+          <TabsList className="w-full grid grid-cols-4">
             <TabsTrigger value="events">Events</TabsTrigger>
             <TabsTrigger value="stats">Stats</TabsTrigger>
             <TabsTrigger value="tactics">Tactics</TabsTrigger>
+            <TabsTrigger value="table">Table</TabsTrigger>
           </TabsList>
           
           <TabsContent value="events">
@@ -961,136 +1217,26 @@ const MatchSimulation = () => {
           </TabsContent>
           
           <TabsContent value="tactics">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Team Instructions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="grid grid-cols-3 gap-2">
-                    <Button variant="outline" size="sm" className="flex-1">
-                      <ArrowUp className="h-4 w-4 mr-1" />
-                      Attack
-                    </Button>
-                    <Button variant="outline" size="sm" className="flex-1">
-                      <Clipboard className="h-4 w-4 mr-1" />
-                      Balanced
-                    </Button>
-                    <Button variant="outline" size="sm" className="flex-1">
-                      <ArrowDown className="h-4 w-4 mr-1" />
-                      Defend
-                    </Button>
-                  </div>
-                  
-                  <div className="space-y-1">
-                    <Button variant="outline" size="sm" className="w-full justify-start">
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Counter Attack
-                    </Button>
-                    <Button variant="outline" size="sm" className="w-full justify-start">
-                      <Users className="h-4 w-4 mr-2" />
-                      Team Talk
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            {renderTeamInstructions()}
             
-            <Card className="mt-4">
-              <CardHeader>
-                <CardTitle className="text-base">Substitutions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {/* Player selection */}
-                <div className="space-y-2">
-                  <div className="text-sm font-medium">Select player to substitute:</div>
-                  <Select value={selectedPlayer || ""} onValueChange={setSelectedPlayer}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select player" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {positions
-                        .filter(p => p.team === (isHomeTeam ? 'home' : 'away'))
-                        .map(player => (
-                          <SelectItem key={player.id} value={player.id}>
-                            #{player.number} {player.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                  
-                  <div className="text-sm font-medium">Substitute with:</div>
-                  <Select 
-                    value={selectedSubstitute || ""} 
-                    onValueChange={setSelectedSubstitute}
-                    disabled={!selectedPlayer}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select substitute" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {substitutes[isHomeTeam ? 'home' : 'away'].map(sub => (
-                        <SelectItem key={sub.id} value={sub.id}>
-                          #{sub.number} {sub.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  
-                  <Button 
-                    className="w-full"
-                    disabled={!selectedPlayer || !selectedSubstitute || isPlaying}
-                    onClick={() => {
-                      if (selectedPlayer && selectedSubstitute) {
-                        // Find the selected player and substitute
-                        const playerToRemove = positions.find(p => p.id === selectedPlayer);
-                        const subToAdd = substitutes[isHomeTeam ? 'home' : 'away'].find(s => s.id === selectedSubstitute);
-                        
-                        if (playerToRemove && subToAdd) {
-                          // Update positions - replace player with substitute
-                          setPositions(prev => prev.map(p => 
-                            p.id === selectedPlayer 
-                              ? { ...subToAdd, x: playerToRemove.x, y: playerToRemove.y } 
-                              : p
-                          ));
-                          
-                          // Update substitutes - remove used substitute and add player to bench
-                          setSubstitutes(prev => {
-                            const team = isHomeTeam ? 'home' : 'away';
-                            return {
-                              ...prev,
-                              [team]: [
-                                ...prev[team].filter(s => s.id !== selectedSubstitute),
-                                { ...playerToRemove, x: 0, y: 0 }
-                              ]
-                            };
-                          });
-                          
-                          // Add substitution event
-                          setMatchEvents(prev => [...prev, {
-                            id: `event-${Date.now()}`,
-                            minute,
-                            type: 'sub',
-                            team: isHomeTeam ? 'home' : 'away',
-                            text: `Substitution: ${subToAdd.name} replaces ${playerToRemove.name}`
-                          }]);
-                          
-                          // Reset selections
-                          setSelectedPlayer(null);
-                          setSelectedSubstitute(null);
-                          
-                          toast("Substitution made", {
-                            description: `${subToAdd.name} has replaced ${playerToRemove.name}`
-                          });
-                        }
-                      }
-                    }}
-                  >
-                    Make Substitution
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="mt-4">
+              <SubstitutionPanel 
+                positions={positions}
+                setPositions={setPositions}
+                substitutes={substitutes}
+                setSubstitutes={setSubstitutes}
+                matchEvents={matchEvents}
+                setMatchEvents={setMatchEvents}
+                minute={minute}
+                currentTeam={currentTeam}
+                isHomeTeam={isHomeTeam}
+                isPlaying={isPlaying}
+              />
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="table">
+            <LeagueTable />
           </TabsContent>
         </Tabs>
       </div>

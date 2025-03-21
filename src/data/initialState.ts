@@ -1,210 +1,207 @@
-import { GameState, Player, Team, TransferListing, Match } from '@/contexts/GameContext';
+import { GameState, Player, Team, TransferListing, Match, TableEntry, Message } from '@/contexts/GameContext';
 
-const generatePlayer = (id: string, name: string, position: Player['position'], age: number, quality: number): Player => {
-  const baseAttribute = Math.floor(quality * 30) + 40; // quality 0-1 = 40-70 rating
-  const positionBonus = 15; // additional bonus for main attributes based on position
-  
-  const attributes = {
-    pace: baseAttribute + (Math.random() * 10 - 5),
-    shooting: baseAttribute + (Math.random() * 10 - 5),
-    passing: baseAttribute + (Math.random() * 10 - 5),
-    dribbling: baseAttribute + (Math.random() * 10 - 5),
-    defending: baseAttribute + (Math.random() * 10 - 5),
-    physical: baseAttribute + (Math.random() * 10 - 5)
-  };
-  
-  // Position-specific boosts
-  switch (position) {
-    case 'GK':
-      attributes.defending += positionBonus;
-      break;
-    case 'DEF':
-      attributes.defending += positionBonus;
-      attributes.physical += positionBonus / 2;
-      break;
-    case 'MID':
-      attributes.passing += positionBonus;
-      attributes.dribbling += positionBonus / 2;
-      break;
-    case 'FWD':
-      attributes.shooting += positionBonus;
-      attributes.pace += positionBonus / 2;
-      break;
+// Real Premier League player data
+const premierLeagueData = {
+  'Manchester City': {
+    shortName: 'MCI',
+    players: [
+      { name: 'Ederson', position: 'GK', age: 30, nationality: 'Brazil', attributes: { pace: 85, shooting: 55, passing: 87, dribbling: 70, defending: 50, physical: 82 } },
+      { name: 'Kyle Walker', position: 'DEF', age: 33, nationality: 'England', attributes: { pace: 90, shooting: 60, passing: 78, dribbling: 75, defending: 82, physical: 80 } },
+      { name: 'Ruben Dias', position: 'DEF', age: 27, nationality: 'Portugal', attributes: { pace: 75, shooting: 55, passing: 75, dribbling: 65, defending: 87, physical: 85 } },
+      { name: 'John Stones', position: 'DEF', age: 30, nationality: 'England', attributes: { pace: 76, shooting: 60, passing: 82, dribbling: 78, defending: 85, physical: 80 } },
+      { name: 'Josko Gvardiol', position: 'DEF', age: 22, nationality: 'Croatia', attributes: { pace: 81, shooting: 65, passing: 78, dribbling: 75, defending: 83, physical: 84 } },
+      { name: 'Rodri', position: 'MID', age: 27, nationality: 'Spain', attributes: { pace: 70, shooting: 75, passing: 88, dribbling: 80, defending: 84, physical: 85 } },
+      { name: 'Kevin De Bruyne', position: 'MID', age: 32, nationality: 'Belgium', attributes: { pace: 75, shooting: 86, passing: 94, dribbling: 86, defending: 65, physical: 78 } },
+      { name: 'Bernardo Silva', position: 'MID', age: 29, nationality: 'Portugal', attributes: { pace: 78, shooting: 80, passing: 87, dribbling: 90, defending: 70, physical: 72 } },
+      { name: 'Phil Foden', position: 'MID', age: 24, nationality: 'England', attributes: { pace: 83, shooting: 85, passing: 86, dribbling: 89, defending: 60, physical: 70 } },
+      { name: 'Jack Grealish', position: 'MID', age: 28, nationality: 'England', attributes: { pace: 80, shooting: 79, passing: 84, dribbling: 88, defending: 55, physical: 75 } },
+      { name: 'Erling Haaland', position: 'FWD', age: 23, nationality: 'Norway', attributes: { pace: 89, shooting: 93, passing: 75, dribbling: 80, defending: 45, physical: 92 } },
+      { name: 'Julian Alvarez', position: 'FWD', age: 24, nationality: 'Argentina', attributes: { pace: 84, shooting: 85, passing: 78, dribbling: 85, defending: 50, physical: 75 } },
+      { name: 'Matheus Nunes', position: 'MID', age: 25, nationality: 'Portugal', attributes: { pace: 79, shooting: 70, passing: 80, dribbling: 84, defending: 75, physical: 78 } },
+      { name: 'Rico Lewis', position: 'DEF', age: 19, nationality: 'England', attributes: { pace: 80, shooting: 55, passing: 75, dribbling: 78, defending: 78, physical: 73 } },
+      { name: 'Oscar Bobb', position: 'MID', age: 20, nationality: 'Norway', attributes: { pace: 82, shooting: 70, passing: 75, dribbling: 83, defending: 54, physical: 65 } },
+      { name: 'Mateo Kovacic', position: 'MID', age: 30, nationality: 'Croatia', attributes: { pace: 75, shooting: 70, passing: 85, dribbling: 87, defending: 75, physical: 78 } },
+      { name: 'Jeremy Doku', position: 'FWD', age: 22, nationality: 'Belgium', attributes: { pace: 93, shooting: 75, passing: 75, dribbling: 90, defending: 45, physical: 70 } },
+      { name: 'Nathan Ake', position: 'DEF', age: 29, nationality: 'Netherlands', attributes: { pace: 78, shooting: 65, passing: 75, dribbling: 70, defending: 82, physical: 80 } },
+      { name: 'Stefan Ortega', position: 'GK', age: 31, nationality: 'Germany', attributes: { pace: 50, shooting: 30, passing: 75, dribbling: 45, defending: 25, physical: 75 } },
+      { name: 'Kalvin Phillips', position: 'MID', age: 28, nationality: 'England', attributes: { pace: 70, shooting: 70, passing: 80, dribbling: 75, defending: 81, physical: 83 } },
+      { name: 'Scott Carson', position: 'GK', age: 38, nationality: 'England', attributes: { pace: 40, shooting: 25, passing: 62, dribbling: 35, defending: 20, physical: 70 } },
+      { name: 'Savinho', position: 'FWD', age: 20, nationality: 'Brazil', attributes: { pace: 85, shooting: 75, passing: 75, dribbling: 85, defending: 40, physical: 65 } }
+    ],
+    colors: { primary: '#6CABDD', secondary: '#FFFFFF' }
+  },
+  'Arsenal': {
+    shortName: 'ARS',
+    players: [
+      { name: 'Aaron Ramsdale', position: 'GK', age: 26, nationality: 'England', attributes: { pace: 75, shooting: 40, passing: 80, dribbling: 60, defending: 45, physical: 78 } },
+      { name: 'Ben White', position: 'DEF', age: 26, nationality: 'England', attributes: { pace: 77, shooting: 62, passing: 78, dribbling: 75, defending: 82, physical: 75 } },
+      { name: 'William Saliba', position: 'DEF', age: 23, nationality: 'France', attributes: { pace: 80, shooting: 50, passing: 75, dribbling: 70, defending: 85, physical: 83 } },
+      { name: 'Gabriel', position: 'DEF', age: 26, nationality: 'Brazil', attributes: { pace: 75, shooting: 65, passing: 70, dribbling: 65, defending: 84, physical: 86 } },
+      { name: 'Jurrien Timber', position: 'DEF', age: 23, nationality: 'Netherlands', attributes: { pace: 82, shooting: 60, passing: 78, dribbling: 75, defending: 82, physical: 78 } },
+      { name: 'Thomas Partey', position: 'MID', age: 31, nationality: 'Ghana', attributes: { pace: 75, shooting: 78, passing: 83, dribbling: 80, defending: 82, physical: 85 } },
+      { name: 'Martin Odegaard', position: 'MID', age: 25, nationality: 'Norway', attributes: { pace: 75, shooting: 81, passing: 88, dribbling: 87, defending: 70, physical: 72 } },
+      { name: 'Declan Rice', position: 'MID', age: 25, nationality: 'England', attributes: { pace: 75, shooting: 75, passing: 85, dribbling: 80, defending: 85, physical: 85 } },
+      { name: 'Bukayo Saka', position: 'MID', age: 22, nationality: 'England', attributes: { pace: 86, shooting: 83, passing: 84, dribbling: 88, defending: 65, physical: 75 } },
+      { name: 'Gabriel Martinelli', position: 'FWD', age: 23, nationality: 'Brazil', attributes: { pace: 88, shooting: 82, passing: 78, dribbling: 85, defending: 55, physical: 75 } },
+      { name: 'Kai Havertz', position: 'FWD', age: 25, nationality: 'Germany', attributes: { pace: 80, shooting: 84, passing: 80, dribbling: 82, defending: 70, physical: 78 } },
+      { name: 'Gabriel Jesus', position: 'FWD', age: 27, nationality: 'Brazil', attributes: { pace: 84, shooting: 83, passing: 79, dribbling: 86, defending: 60, physical: 78 } },
+      { name: 'Leandro Trossard', position: 'FWD', age: 29, nationality: 'Belgium', attributes: { pace: 82, shooting: 82, passing: 81, dribbling: 85, defending: 65, physical: 70 } },
+      { name: 'Jorginho', position: 'MID', age: 32, nationality: 'Italy', attributes: { pace: 60, shooting: 70, passing: 88, dribbling: 82, defending: 77, physical: 70 } },
+      { name: 'Oleksandr Zinchenko', position: 'DEF', age: 27, nationality: 'Ukraine', attributes: { pace: 75, shooting: 70, passing: 85, dribbling: 84, defending: 79, physical: 73 } }
+    ],
+    colors: { primary: '#EF0107', secondary: '#FFFFFF' }
+  },
+  'Liverpool': {
+    shortName: 'LIV',
+    players: [
+      { name: 'Alisson', position: 'GK', age: 31, nationality: 'Brazil', attributes: { pace: 85, shooting: 40, passing: 85, dribbling: 65, defending: 50, physical: 80 } },
+      { name: 'Trent Alexander-Arnold', position: 'DEF', age: 25, nationality: 'England', attributes: { pace: 78, shooting: 75, passing: 90, dribbling: 80, defending: 78, physical: 75 } },
+      { name: 'Virgil van Dijk', position: 'DEF', age: 33, nationality: 'Netherlands', attributes: { pace: 80, shooting: 65, passing: 80, dribbling: 72, defending: 88, physical: 86 } },
+      { name: 'Ibrahima Konate', position: 'DEF', age: 25, nationality: 'France', attributes: { pace: 82, shooting: 55, passing: 70, dribbling: 65, defending: 84, physical: 85 } },
+      { name: 'Andy Robertson', position: 'DEF', age: 30, nationality: 'Scotland', attributes: { pace: 82, shooting: 70, passing: 83, dribbling: 80, defending: 82, physical: 80 } },
+      { name: 'Alexis Mac Allister', position: 'MID', age: 25, nationality: 'Argentina', attributes: { pace: 75, shooting: 80, passing: 85, dribbling: 83, defending: 75, physical: 78 } },
+      { name: 'Dominik Szoboszlai', position: 'MID', age: 23, nationality: 'Hungary', attributes: { pace: 81, shooting: 82, passing: 83, dribbling: 84, defending: 72, physical: 78 } },
+      { name: 'Curtis Jones', position: 'MID', age: 23, nationality: 'England', attributes: { pace: 78, shooting: 75, passing: 78, dribbling: 84, defending: 70, physical: 75 } },
+      { name: 'Mohamed Salah', position: 'FWD', age: 32, nationality: 'Egypt', attributes: { pace: 88, shooting: 89, passing: 83, dribbling: 88, defending: 60, physical: 78 } },
+      { name: 'Luis Diaz', position: 'FWD', age: 27, nationality: 'Colombia', attributes: { pace: 88, shooting: 82, passing: 80, dribbling: 86, defending: 60, physical: 77 } },
+      { name: 'Darwin Nunez', position: 'FWD', age: 25, nationality: 'Uruguay', attributes: { pace: 87, shooting: 85, passing: 75, dribbling: 80, defending: 55, physical: 85 } },
+      { name: 'Diogo Jota', position: 'FWD', age: 27, nationality: 'Portugal', attributes: { pace: 83, shooting: 85, passing: 78, dribbling: 83, defending: 65, physical: 78 } },
+      { name: 'Cody Gakpo', position: 'FWD', age: 25, nationality: 'Netherlands', attributes: { pace: 84, shooting: 83, passing: 81, dribbling: 84, defending: 60, physical: 80 } }
+    ],
+    colors: { primary: '#C8102E', secondary: '#FFFFFF' }
+  },
+  'Chelsea': {
+    shortName: 'CHE',
+    players: [
+      { name: 'Robert Sanchez', position: 'GK', age: 26, nationality: 'Spain', attributes: { pace: 70, shooting: 30, passing: 75, dribbling: 55, defending: 45, physical: 80 } },
+      { name: 'Reece James', position: 'DEF', age: 24, nationality: 'England', attributes: { pace: 82, shooting: 75, passing: 82, dribbling: 80, defending: 81, physical: 85 } },
+      { name: 'Wesley Fofana', position: 'DEF', age: 23, nationality: 'France', attributes: { pace: 80, shooting: 55, passing: 70, dribbling: 70, defending: 82, physical: 80 } },
+      { name: 'Levi Colwill', position: 'DEF', age: 21, nationality: 'England', attributes: { pace: 77, shooting: 50, passing: 70, dribbling: 68, defending: 80, physical: 78 } },
+      { name: 'Marc Cucurella', position: 'DEF', age: 25, nationality: 'Spain', attributes: { pace: 79, shooting: 60, passing: 80, dribbling: 80, defending: 80, physical: 73 } },
+      { name: 'Moises Caicedo', position: 'MID', age: 22, nationality: 'Ecuador', attributes: { pace: 78, shooting: 70, passing: 82, dribbling: 80, defending: 84, physical: 83 } },
+      { name: 'Enzo Fernandez', position: 'MID', age: 23, nationality: 'Argentina', attributes: { pace: 75, shooting: 75, passing: 86, dribbling: 82, defending: 80, physical: 78 } },
+      { name: 'Cole Palmer', position: 'MID', age: 22, nationality: 'England', attributes: { pace: 80, shooting: 85, passing: 85, dribbling: 86, defending: 65, physical: 75 } },
+      { name: 'Conor Gallagher', position: 'MID', age: 24, nationality: 'England', attributes: { pace: 77, shooting: 75, passing: 78, dribbling: 78, defending: 78, physical: 80 } },
+      { name: 'Nicolas Jackson', position: 'FWD', age: 23, nationality: 'Senegal', attributes: { pace: 88, shooting: 80, passing: 75, dribbling: 80, defending: 55, physical: 82 } },
+      { name: 'Christopher Nkunku', position: 'FWD', age: 26, nationality: 'France', attributes: { pace: 85, shooting: 84, passing: 82, dribbling: 85, defending: 65, physical: 75 } }
+    ],
+    colors: { primary: '#034694', secondary: '#FFFFFF' }
+  },
+  'Manchester United': {
+    shortName: 'MUN',
+    players: [
+      { name: 'Andre Onana', position: 'GK', age: 28, nationality: 'Cameroon', attributes: { pace: 80, shooting: 35, passing: 85, dribbling: 65, defending: 50, physical: 78 } },
+      { name: 'Diogo Dalot', position: 'DEF', age: 25, nationality: 'Portugal', attributes: { pace: 80, shooting: 65, passing: 75, dribbling: 75, defending: 80, physical: 75 } },
+      { name: 'Lisandro Martinez', position: 'DEF', age: 26, nationality: 'Argentina', attributes: { pace: 78, shooting: 60, passing: 80, dribbling: 75, defending: 85, physical: 84 } },
+      { name: 'Matthijs de Ligt', position: 'DEF', age: 25, nationality: 'Netherlands', attributes: { pace: 75, shooting: 60, passing: 75, dribbling: 70, defending: 85, physical: 85 } },
+      { name: 'Luke Shaw', position: 'DEF', age: 29, nationality: 'England', attributes: { pace: 78, shooting: 70, passing: 82, dribbling: 80, defending: 80, physical: 78 } },
+      { name: 'Casemiro', position: 'MID', age: 32, nationality: 'Brazil', attributes: { pace: 70, shooting: 75, passing: 84, dribbling: 78, defending: 85, physical: 88 } },
+      { name: 'Bruno Fernandes', position: 'MID', age: 29, nationality: 'Portugal', attributes: { pace: 75, shooting: 85, passing: 90, dribbling: 85, defending: 70, physical: 75 } },
+      { name: 'Mason Mount', position: 'MID', age: 25, nationality: 'England', attributes: { pace: 78, shooting: 80, passing: 82, dribbling: 84, defending: 70, physical: 72 } },
+      { name: 'Marcus Rashford', position: 'FWD', age: 26, nationality: 'England', attributes: { pace: 90, shooting: 85, passing: 80, dribbling: 84, defending: 55, physical: 80 } },
+      { name: 'Alejandro Garnacho', position: 'FWD', age: 20, nationality: 'Argentina', attributes: { pace: 90, shooting: 78, passing: 75, dribbling: 85, defending: 50, physical: 70 } },
+      { name: 'Rasmus Hojlund', position: 'FWD', age: 21, nationality: 'Denmark', attributes: { pace: 85, shooting: 82, passing: 72, dribbling: 80, defending: 50, physical: 84 } }
+    ],
+    colors: { primary: '#DA291C', secondary: '#FFFFFF' }
+  },
+  'Tottenham Hotspur': {
+    shortName: 'TOT',
+    players: [
+      { name: 'Guglielmo Vicario', position: 'GK', age: 27, nationality: 'Italy', attributes: { pace: 75, shooting: 30, passing: 75, dribbling: 60, defending: 45, physical: 80 } },
+      { name: 'Pedro Porro', position: 'DEF', age: 24, nationality: 'Spain', attributes: { pace: 80, shooting: 75, passing: 80, dribbling: 80, defending: 78, physical: 75 } },
+      { name: 'Cristian Romero', position: 'DEF', age: 26, nationality: 'Argentina', attributes: { pace: 78, shooting: 60, passing: 75, dribbling: 70, defending: 85, physical: 85 } },
+      { name: 'Micky van de Ven', position: 'DEF', age: 23, nationality: 'Netherlands', attributes: { pace: 90, shooting: 55, passing: 72, dribbling: 70, defending: 82, physical: 80 } },
+      { name: 'Destiny Udogie', position: 'DEF', age: 21, nationality: 'Italy', attributes: { pace: 85, shooting: 65, passing: 75, dribbling: 80, defending: 80, physical: 78 } },
+      { name: 'Yves Bissouma', position: 'MID', age: 27, nationality: 'Mali', attributes: { pace: 75, shooting: 70, passing: 80, dribbling: 82, defending: 82, physical: 82 } },
+      { name: 'James Maddison', position: 'MID', age: 27, nationality: 'England', attributes: { pace: 70, shooting: 82, passing: 88, dribbling: 85, defending: 60, physical: 70 } },
+      { name: 'Dejan Kulusevski', position: 'MID', age: 24, nationality: 'Sweden', attributes: { pace: 82, shooting: 78, passing: 82, dribbling: 85, defending: 70, physical: 79 } },
+      { name: 'Son Heung-min', position: 'FWD', age: 32, nationality: 'South Korea', attributes: { pace: 88, shooting: 88, passing: 83, dribbling: 86, defending: 65, physical: 75 } },
+      { name: 'Richarlison', position: 'FWD', age: 27, nationality: 'Brazil', attributes: { pace: 80, shooting: 83, passing: 75, dribbling: 80, defending: 65, physical: 82 } },
+      { name: 'Brennan Johnson', position: 'FWD', age: 23, nationality: 'Wales', attributes: { pace: 86, shooting: 78, passing: 75, dribbling: 80, defending: 60, physical: 75 } }
+    ],
+    colors: { primary: '#FFFFFF', secondary: '#132257' }
+  },
+  'Newcastle United': {
+    shortName: 'NEW',
+    players: [
+      { name: 'Nick Pope', position: 'GK', age: 32, nationality: 'England', attributes: { pace: 65, shooting: 30, passing: 70, dribbling: 55, defending: 45, physical: 85 } },
+      { name: 'Kieran Trippier', position: 'DEF', age: 33, nationality: 'England', attributes: { pace: 75, shooting: 75, passing: 86, dribbling: 78, defending: 80, physical: 75 } },
+      { name: 'Fabian Schar', position: 'DEF', age: 32, nationality: 'Switzerland', attributes: { pace: 70, shooting: 70, passing: 75, dribbling: 70, defending: 82, physical: 82 } },
+      { name: 'Sven Botman', position: 'DEF', age: 24, nationality: 'Netherlands', attributes: { pace: 76, shooting: 55, passing: 75, dribbling: 70, defending: 84, physical: 85 } },
+      { name: 'Dan Burn', position: 'DEF', age: 32, nationality: 'England', attributes: { pace: 65, shooting: 60, passing: 70, dribbling: 65, defending: 82, physical: 85 } },
+      { name: 'Bruno Guimaraes', position: 'MID', age: 26, nationality: 'Brazil', attributes: { pace: 75, shooting: 78, passing: 85, dribbling: 85, defending: 80, physical: 82 } },
+      { name: 'Joelinton', position: 'MID', age: 27, nationality: 'Brazil', attributes: { pace: 80, shooting: 75, passing: 75, dribbling: 80, defending: 75, physical: 88 } },
+      { name: 'Joe Willock', position: 'MID', age: 24, nationality: 'England', attributes: { pace: 82, shooting: 78, passing: 75, dribbling: 80, defending: 70, physical: 75 } },
+      { name: 'Anthony Gordon', position: 'FWD', age: 23, nationality: 'England', attributes: { pace: 88, shooting: 80, passing: 78, dribbling: 85, defending: 60, physical: 75 } },
+      { name: 'Alexander Isak', position: 'FWD', age: 24, nationality: 'Sweden', attributes: { pace: 86, shooting: 85, passing: 75, dribbling: 83, defending: 55, physical: 80 } },
+      { name: 'Harvey Barnes', position: 'FWD', age: 26, nationality: 'England', attributes: { pace: 85, shooting: 82, passing: 75, dribbling: 83, defending: 55, physical: 70 } }
+    ],
+    colors: { primary: '#241F20', secondary: '#FFFFFF' }
+  },
+  'Aston Villa': {
+    shortName: 'AVL',
+    players: [
+      { name: 'Emiliano Martinez', position: 'GK', age: 31, nationality: 'Argentina', attributes: { pace: 65, shooting: 40, passing: 75, dribbling: 60, defending: 50, physical: 85 } },
+      { name: 'Matty Cash', position: 'DEF', age: 26, nationality: 'Poland', attributes: { pace: 82, shooting: 70, passing: 75, dribbling: 75, defending: 80, physical: 80 } },
+      { name: 'Ezri Konsa', position: 'DEF', age: 26, nationality: 'England', attributes: { pace: 78, shooting: 55, passing: 70, dribbling: 70, defending: 82, physical: 80 } },
+      { name: 'Pau Torres', position: 'DEF', age: 27, nationality: 'Spain', attributes: { pace: 75, shooting: 60, passing: 82, dribbling: 75, defending: 82, physical: 75 } },
+      { name: 'Lucas Digne', position: 'DEF', age: 31, nationality: 'France', attributes: { pace: 78, shooting: 70, passing: 82, dribbling: 78, defending: 80, physical: 75 } },
+      { name: 'Douglas Luiz', position: 'MID', age: 26, nationality: 'Brazil', attributes: { pace: 70, shooting: 78, passing: 83, dribbling: 80, defending: 80, physical: 78 } },
+      { name: 'Boubacar Kamara', position: 'MID', age: 24, nationality: 'France', attributes: { pace: 75, shooting: 70, passing: 80, dribbling: 78, defending: 82, physical: 82 } },
+      { name: 'John McGinn', position: 'MID', age: 29, nationality: 'Scotland', attributes: { pace: 75, shooting: 80, passing: 82, dribbling: 80, defending: 75, physical: 85 } },
+      { name: 'Jacob Ramsey', position: 'MID', age: 23, nationality: 'England', attributes: { pace: 80, shooting: 75, passing: 75, dribbling: 82, defending: 70, physical: 75 } },
+      { name: 'Moussa Diaby', position: 'FWD', age: 25, nationality: 'France', attributes: { pace: 90, shooting: 80, passing: 78, dribbling: 85, defending: 55, physical: 70 } },
+      { name: 'Ollie Watkins', position: 'FWD', age: 28, nationality: 'England', attributes: { pace: 85, shooting: 85, passing: 75, dribbling: 80, defending: 60, physical: 82 } }
+    ],
+    colors: { primary: '#95BFE5', secondary: '#670E36' }
   }
+};
+
+const generatePlayer = (id: string, playerData: any, position: 'GK' | 'DEF' | 'MID' | 'FWD', teamQuality: number): Player => {
+  // Generate player based on template data
+  const { name, age, nationality, attributes } = playerData;
   
-  // Ensure values are between 40-99
-  Object.keys(attributes).forEach(key => {
+  // Adjust attributes based on team quality
+  const adjustedAttributes = Object.entries(attributes).reduce((acc, [key, value]) => {
     const attr = key as keyof typeof attributes;
-    attributes[attr] = Math.min(99, Math.max(40, Math.round(attributes[attr])));
-  });
+    acc[attr] = Math.min(99, Math.max(50, Math.round(Number(value) * (0.9 + teamQuality * 0.2))));
+    return acc;
+  }, {} as Record<PlayerAttribute, number>);
   
-  // Value based on age and quality
-  const peakAge = 27;
-  const ageFactor = 1 - Math.abs(age - peakAge) / 15; // penalty for being away from peak age
-  const value = Math.round(((baseAttribute * 1.5) * ageFactor) * 100000); // in euros
+  // Calculate value based on attributes and age
+  const avgAttribute = Object.values(adjustedAttributes).reduce((sum, val) => sum + val, 0) / Object.values(adjustedAttributes).length;
+  const peakAge = position === 'GK' ? 32 : 27;
+  const ageFactor = 1 - Math.abs(age - peakAge) / 15;
+  const value = Math.round(((avgAttribute * 1.5) * ageFactor * teamQuality) * 100000);
   
   return {
     id,
     name,
-    nationality: 'England',
+    nationality,
     age,
     position,
     value,
     wage: Math.round(value / 52 / 2), // approximate weekly wage
-    attributes,
+    attributes: adjustedAttributes as Record<PlayerAttribute, number>,
     form: 6 + Math.floor(Math.random() * 4), // 6-9
     morale: 6 + Math.floor(Math.random() * 4), // 6-9
     fitness: 85 + Math.floor(Math.random() * 15), // 85-99
-    potential: age < 23 ? Math.min(99, baseAttribute + Math.floor(Math.random() * 20)) : baseAttribute
+    potential: age < 23 ? Math.min(99, Math.round(avgAttribute + Math.floor(Math.random() * 20))) : Math.round(avgAttribute)
   };
 };
 
-const generateTeam = (id: string, name: string, shortName: string, reputation: number): Team => {
-  // Generate a squad of players based on team reputation
-  const playerCount = 22; // Fixed squad size for now
+const createRealTeam = (id: string, name: string, data: any, reputation: number): Team => {
   const players: Player[] = [];
+  const teamData = data[name];
   
-  const surnames = ['Smith', 'Jones', 'Williams', 'Brown', 'Taylor', 'Davies', 'Wilson', 'Evans', 'Thomas', 'Johnson',
-    'Roberts', 'Walker', 'Wright', 'Thompson', 'White', 'Hughes', 'Edwards', 'Green', 'Hall', 'Lewis',
-    'Harris', 'Clarke', 'Patel', 'Jackson', 'Wood', 'Turner', 'Martin', 'Cooper', 'Hill', 'Ward'];
+  if (!teamData) {
+    return generateTeam(id, name, name.substring(0, 3).toUpperCase(), reputation);
+  }
+  
+  // Process player data
+  teamData.players.forEach((playerData: any, index: number) => {
+    const position = playerData.position === 'GK' ? 'GK' : 
+                    playerData.position === 'DEF' ? 'DEF' : 
+                    playerData.position === 'MID' ? 'MID' : 'FWD';
     
-  const firstNames = ['James', 'John', 'Robert', 'Michael', 'William', 'David', 'Richard', 'Joseph', 'Thomas', 'Charles',
-    'Daniel', 'Matthew', 'Anthony', 'Mark', 'Donald', 'Steven', 'Paul', 'Andrew', 'Joshua', 'Kenneth',
-    'Kevin', 'Brian', 'George', 'Timothy', 'Ronald', 'Jason', 'Edward', 'Jeffrey', 'Ryan', 'Jacob'];
-  
-  // Generate players for each position
-  const generateNameAndAge = () => {
-    const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
-    const surname = surnames[Math.floor(Math.random() * surnames.length)];
-    const age = Math.floor(Math.random() * 17) + 18; // 18-34
-    return { name: `${firstName} ${surname}`, age };
-  };
-  
-  // Generate goalkeepers (2)
-  for (let i = 0; i < 2; i++) {
-    const { name, age } = generateNameAndAge();
-    players.push(generatePlayer(`${id}-p${players.length + 1}`, name, 'GK', age, reputation * 0.7 + Math.random() * 0.3));
-  }
-  
-  // Generate defenders (7)
-  for (let i = 0; i < 7; i++) {
-    const { name, age } = generateNameAndAge();
-    players.push(generatePlayer(`${id}-p${players.length + 1}`, name, 'DEF', age, reputation * 0.7 + Math.random() * 0.3));
-  }
-  
-  // Generate midfielders (8)
-  for (let i = 0; i < 8; i++) {
-    const { name, age } = generateNameAndAge();
-    players.push(generatePlayer(`${id}-p${players.length + 1}`, name, 'MID', age, reputation * 0.7 + Math.random() * 0.3));
-  }
-  
-  // Generate forwards (5)
-  for (let i = 0; i < 5; i++) {
-    const { name, age } = generateNameAndAge();
-    players.push(generatePlayer(`${id}-p${players.length + 1}`, name, 'FWD', age, reputation * 0.7 + Math.random() * 0.3));
-  }
-  
-  // Set team budget based on reputation
-  const transferBudget = Math.round((reputation * 50 + Math.random() * 10) * 1000000); // 0-60M based on reputation
-  
-  return {
-    id,
-    name,
-    shortName,
-    logo: `/placeholder.svg`, // Placeholder for now
-    reputation,
-    players,
-    formation: '4-4-2',
-    tactics: {
-      style: 'Balanced',
-      mentality: 'Balanced',
-      width: 50,
-      tempo: 50,
-      pressing: 50
-    },
-    budget: {
-      transfer: transferBudget,
-      wage: Math.round(transferBudget * 0.05) // 5% of transfer budget as weekly wage budget
-    },
-    colors: {
-      primary: `#${Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')}`,
-      secondary: `#${Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')}`
-    }
-  };
-};
-
-// Generate sample teams
-const teams: Team[] = [
-  generateTeam('team1', 'London FC', 'LFC', 0.8),
-  generateTeam('team2', 'Manchester United', 'MUN', 0.9),
-  generateTeam('team3', 'Liverpool FC', 'LIV', 0.85),
-  generateTeam('team4', 'Arsenal', 'ARS', 0.8),
-  generateTeam('team5', 'Chelsea', 'CHE', 0.85),
-  generateTeam('team6', 'Tottenham Hotspur', 'TOT', 0.8),
-  generateTeam('team7', 'Manchester City', 'MCI', 0.9),
-  generateTeam('team8', 'Everton', 'EVE', 0.7),
-];
-
-// Generate transfer listings
-const transferListings: TransferListing[] = teams.flatMap(team => {
-  // List 1-2 random players from each team for transfer
-  const listedPlayers: Player[] = [];
-  const playerCount = 1 + Math.floor(Math.random() * 2);
-  
-  for (let i = 0; i < playerCount; i++) {
-    const randomIndex = Math.floor(Math.random() * team.players.length);
-    listedPlayers.push(team.players[randomIndex]);
-  }
-  
-  return listedPlayers.map(player => ({
-    id: `transfer-${player.id}`,
-    player,
-    team,
-    askingPrice: Math.round(player.value * (1.2 + Math.random() * 0.4)), // 120-160% of value
-    negotiable: Math.random() > 0.3 // 70% chance of being negotiable
-  }));
-});
-
-// Generate upcoming matches
-const upcomingMatches: Match[] = [];
-
-// Create fixtures between all teams (basic round-robin)
-for (let i = 0; i < teams.length; i++) {
-  for (let j = i + 1; j < teams.length; j++) {
-    // Add home and away fixtures
-    const dateHome = new Date();
-    dateHome.setDate(dateHome.getDate() + 7 + Math.floor(Math.random() * 30));
-    
-    const dateAway = new Date();
-    dateAway.setDate(dateAway.getDate() + 40 + Math.floor(Math.random() * 30));
-    
-    upcomingMatches.push({
-      id: `match-${i}-${j}`,
-      homeTeam: teams[i],
-      awayTeam: teams[j],
-      date: dateHome.toISOString().split('T')[0],
-      competition: 'Premier League',
-      played: false
-    });
-    
-    upcomingMatches.push({
-      id: `match-${j}-${i}`,
-      homeTeam: teams[j],
-      awayTeam: teams[i],
-      date: dateAway.toISOString().split('T')[0],
-      competition: 'Premier League',
-      played: false
-    });
-  }
-}
-
-export const initialGameState: GameState = {
-  manager: null,
-  currentTeam: null,
-  teams,
-  transferListings,
-  upcomingMatches,
-  playedMatches: [],
-  date: new Date().toISOString().split('T')[0],
-  gameStarted: false
-};
+    players.push(generatePlayer(`${id}-p${index + 1}`, playerData,

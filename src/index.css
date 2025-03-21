@@ -1,177 +1,173 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
+ 
 @layer base {
   :root {
-    --background: 210 33% 98%;
-    --foreground: 210 33% 9%;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
 
     --card: 0 0% 100%;
-    --card-foreground: 210 33% 9%;
-
+    --card-foreground: 222.2 84% 4.9%;
+ 
     --popover: 0 0% 100%;
-    --popover-foreground: 210 33% 9%;
+    --popover-foreground: 222.2 84% 4.9%;
+ 
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+ 
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+ 
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+ 
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+ 
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
 
-    --primary: 210 100% 50%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 210 15% 94%;
-    --secondary-foreground: 210 33% 9%;
-
-    --muted: 210 15% 94%;
-    --muted-foreground: 210 33% 45%;
-
-    --accent: 210 100% 50%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 210 15% 90%;
-    --input: 210 15% 90%;
-    --ring: 210 100% 50%;
-
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+ 
     --radius: 0.5rem;
-
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 210 33% 9%;
-    --sidebar-primary: 210 100% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 15% 94%;
-    --sidebar-accent-foreground: 210 33% 9%;
-    --sidebar-border: 210 15% 90%;
-    --sidebar-ring: 210 100% 50%;
+    
+    --pitch: 142, 68%, 29%;
+    --pitch-lines: 0, 0%, 100%, 0.7;
   }
-
+ 
   .dark {
-    --background: 210 33% 5%;
-    --foreground: 210 33% 98%;
-
-    --card: 210 33% 9%;
-    --card-foreground: 210 33% 98%;
-
-    --popover: 210 33% 9%;
-    --popover-foreground: 210 33% 98%;
-
-    --primary: 210 100% 50%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 210 33% 13%;
-    --secondary-foreground: 210 33% 98%;
-
-    --muted: 210 33% 13%;
-    --muted-foreground: 210 33% 65%;
-
-    --accent: 210 100% 50%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 210 33% 15%;
-    --input: 210 33% 15%;
-    --ring: 210 100% 60%;
-
-    --sidebar-background: 210 33% 9%;
-    --sidebar-foreground: 210 33% 98%;
-    --sidebar-primary: 210 100% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 33% 13%;
-    --sidebar-accent-foreground: 210 33% 98%;
-    --sidebar-border: 210 33% 15%;
-    --sidebar-ring: 210 100% 60%;
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+ 
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+ 
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+ 
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+ 
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+ 
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+ 
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+ 
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+ 
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    
+    --pitch: 142, 45%, 25%;
+    --pitch-lines: 0, 0%, 100%, 0.5;
   }
 }
-
+ 
 @layer base {
   * {
     @apply border-border;
   }
-
   body {
-    @apply bg-background text-foreground font-sans;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    @apply bg-background text-foreground;
   }
 }
 
-@layer components {
-  .glass-card {
-    @apply bg-white/70 dark:bg-card/70 backdrop-blur-lg border border-border/50 shadow-sm;
+.bg-pitch {
+  background-color: hsl(var(--pitch));
+  background-image: 
+    linear-gradient(
+      rgba(255, 255, 255, 0.05) 1px, 
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg, 
+      rgba(255, 255, 255, 0.05) 1px, 
+      transparent 1px
+    );
+  background-size: 20px 20px;
+}
+
+.pitch-pattern::before,
+.pitch-pattern::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.pitch-pattern::before {
+  top: 25%;
+}
+
+.pitch-pattern::after {
+  bottom: 25%;
+}
+
+.border-pitch-lines {
+  border-color: hsla(var(--pitch-lines));
+}
+
+.glass-card {
+  background-color: hsl(var(--card));
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
-  
-  .pitch-pattern {
-    background-image: 
-      linear-gradient(to right, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-    background-size: 20px 20px;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
-  
-  .nav-item {
-    @apply relative px-4 py-2 rounded-md text-sm font-medium transition-colors hover:bg-secondary;
-  }
-  
-  .nav-item.active {
-    @apply bg-secondary text-foreground font-semibold;
-  }
-  
-  .nav-item.active::before {
-    content: '';
-    @apply absolute left-0 top-1/2 -translate-y-1/2 w-1 h-1/2 bg-primary rounded-r-md;
-  }
-  
-  .player-dot {
-    @apply w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold border-2 transition-all duration-300 ease-in-out;
-  }
-  
-  .team-home .player-dot {
-    @apply bg-blue-500 text-white border-blue-600;
-  }
-  
-  .team-away .player-dot {
-    @apply bg-red-500 text-white border-red-600;
-  }
-  
-  .animate-on-load > * {
-    @apply opacity-0 animate-fade-in;
-    animation-fill-mode: forwards;
-  }
-  
-  .animate-on-load > *:nth-child(1) { animation-delay: 0.1s; }
-  .animate-on-load > *:nth-child(2) { animation-delay: 0.2s; }
-  .animate-on-load > *:nth-child(3) { animation-delay: 0.3s; }
-  .animate-on-load > *:nth-child(4) { animation-delay: 0.4s; }
-  .animate-on-load > *:nth-child(5) { animation-delay: 0.5s; }
-  .animate-on-load > *:nth-child(6) { animation-delay: 0.6s; }
-  .animate-on-load > *:nth-child(7) { animation-delay: 0.7s; }
-  .animate-on-load > *:nth-child(8) { animation-delay: 0.8s; }
-  .animate-on-load > *:nth-child(9) { animation-delay: 0.9s; }
-  .animate-on-load > *:nth-child(10) { animation-delay: 1s; }
-  
-  .stat-bar {
-    @apply h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden relative;
-  }
-  
-  .stat-bar-fill {
-    @apply h-full absolute left-0 top-0 rounded-full transition-all duration-500 ease-out;
-  }
-  
-  .page-transition-enter {
-    @apply opacity-0 translate-y-2;
-  }
-  
-  .page-transition-enter-active {
-    @apply opacity-100 translate-y-0 transition-all duration-300 ease-out;
-  }
-  
-  .page-transition-exit {
-    @apply opacity-100 translate-y-0;
-  }
-  
-  .page-transition-exit-active {
-    @apply opacity-0 translate-y-2 transition-all duration-300 ease-in;
-  }
+}
+
+.player-dot.team-home {
+  background-color: #3b82f6;
+  color: white;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.7rem;
+  position: absolute;
+  border: 2px solid white;
+}
+
+.player-dot.team-away {
+  background-color: #ef4444;
+  color: white;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.7rem;
+  position: absolute;
+  border: 2px solid white;
 }
