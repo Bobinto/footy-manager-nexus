@@ -15,6 +15,9 @@ const TeamSelection = () => {
     toast.success('Team selected! Your journey begins now.');
   };
   
+  // Added a console log to check if teams data is available
+  console.log('Teams data:', teams);
+  
   return (
     <div className="w-full max-w-4xl mx-auto">
       <h2 className="text-2xl font-bold mb-4 text-center">Choose Your Team</h2>

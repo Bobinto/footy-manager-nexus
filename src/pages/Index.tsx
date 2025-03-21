@@ -3,7 +3,6 @@ import React from 'react';
 import { useGame } from '@/contexts/GameContext';
 import ManagerCreation from '@/components/manager/ManagerCreation';
 import TeamSelection from '@/components/team/TeamSelection';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 
 const Index = () => {
@@ -12,10 +11,11 @@ const Index = () => {
   const navigate = useNavigate();
   
   // Redirect to team page if game has already started
-  if (gameStarted && currentTeam) {
-    navigate('/team');
-    return null;
-  }
+  React.useEffect(() => {
+    if (gameStarted && currentTeam) {
+      navigate('/team');
+    }
+  }, [gameStarted, currentTeam, navigate]);
   
   return (
     <div className="min-h-screen bg-background flex flex-col">
