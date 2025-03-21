@@ -3,6 +3,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Calendar, Users, LayoutGrid, DollarSign, Gamepad2 } from 'lucide-react';
 import { useGame } from '@/contexts/GameContext';
+import { ThemeToggle } from './ThemeToggle';
 
 const Navbar = () => {
   const location = useLocation();
@@ -54,13 +55,14 @@ const Navbar = () => {
         </nav>
         
         <div className="flex items-center space-x-2">
+          <ThemeToggle />
           <div className="text-sm text-right">
             <div className="font-medium flex items-center gap-2">
-              <span className="text-green-600 font-mono">€{currentTeam.budget.transfer.toLocaleString()}</span>
+              <span className="text-green-600 dark:text-green-400 font-mono">€{currentTeam.budget.transfer.toLocaleString()}</span>
               <span className="text-xs text-muted-foreground">Transfer</span>
             </div>
             <div className="font-medium flex items-center gap-2">
-              <span className="text-blue-600 font-mono">€{currentTeam.budget.wage.toLocaleString()}</span>
+              <span className="text-blue-600 dark:text-blue-400 font-mono">€{currentTeam.budget.wage.toLocaleString()}</span>
               <span className="text-xs text-muted-foreground">Wage</span>
             </div>
           </div>
