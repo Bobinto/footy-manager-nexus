@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -746,4 +747,355 @@ const MatchSimulation = () => {
             minute: eventMinute,
             type: 'corner',
             team,
-            text: `Corner for ${team
+            text: `Corner for ${team === 'home' ? nextMatch.homeTeam.name : nextMatch.awayTeam.name}`
+          }]);
+        }
+      }
+    }
+  };
+  
+  // Render functions
+  const renderPitch = () => {
+    return (
+      <div className="relative w-full h-[60vh] bg-emerald-800 border-2 border-white rounded-md overflow-hidden">
+        {/* Field markings */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-[80%] h-[90%] border-2 border-white" />
+        </div>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-20 h-20 border-2 border-white rounded-full" />
+        </div>
+        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-[30%] h-[15%] border-b-2 border-x-2 border-white" />
+        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[30%] h-[15%] border-t-2 border-x-2 border-white" />
+        
+        {/* Render players */}
+        {positions.map(player => (
+          <div 
+            key={player.id}
+            className={`absolute w-4 h-4 rounded-full flex items-center justify-center text-[8px] transform -translate-x-1/2 -translate-y-1/2 font-bold
+              ${player.team === 'home' ? 'bg-blue-500' : 'bg-red-500'}
+              ${player.highlight ? 'ring-2 ring-yellow-300' : ''}
+              ${player.hasBall ? 'ring-2 ring-white' : ''}
+            `}
+            style={{
+              left: `${player.x}%`,
+              top: `${player.y}%`,
+            }}
+            onClick={() => setSelectedPlayer(player.id)}
+          >
+            {player.number}
+            <div className="absolute -bottom-4 text-white text-[6px] whitespace-nowrap">
+              {player.name}
+            </div>
+          </div>
+        ))}
+        
+        {/* Render ball */}
+        {ball && (
+          <div 
+            className="absolute w-2 h-2 bg-white rounded-full transform -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: `${ball.x}%`,
+              top: `${ball.y}%`,
+              boxShadow: '0 0 2px rgba(0,0,0,0.5)'
+            }}
+          />
+        )}
+      </div>
+    );
+  };
+  
+  const renderControls = () => (
+    <div className="flex items-center gap-2 my-4">
+      <Button
+        variant={isPlaying ? "destructive" : "default"}
+        size="sm"
+        onClick={togglePlay}
+      >
+        {isPlaying ? <Pause className="w-4 h-4 mr-1" /> : <Play className="w-4 h-4 mr-1" />}
+        {isPlaying ? "Pause" : minute >= 90 ? "Restart" : "Play"}
+      </Button>
+      
+      <Button 
+        variant="outline"
+        size="sm"
+        onClick={skipAhead}
+        disabled={minute >= 90 || isPlaying}
+      >
+        <SkipForward className="w-4 h-4 mr-1" />
+        +15 min
+      </Button>
+      
+      <Select
+        value={gameSpeed.toString()}
+        onValueChange={(value) => setGameSpeed(Number(value))}
+        disabled={!isPlaying}
+      >
+        <SelectTrigger className="w-28 h-8">
+          <SelectValue placeholder="Speed" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="0.5">0.5x Speed</SelectItem>
+          <SelectItem value="1">1x Speed</SelectItem>
+          <SelectItem value="2">2x Speed</SelectItem>
+          <SelectItem value="3">3x Speed</SelectItem>
+        </SelectContent>
+      </Select>
+      
+      <div className="ml-auto text-sm font-medium">
+        {minute}′
+      </div>
+    </div>
+  );
+  
+  const renderMatchInfo = () => (
+    <div className="grid grid-cols-3 gap-4 mb-4">
+      <div className="text-right">
+        <div className="font-bold">{isHomeTeam ? nextMatch.homeTeam.name : nextMatch.awayTeam.name}</div>
+        <div className="text-xs text-muted-foreground">Your Team</div>
+      </div>
+      <div className="text-center text-xl font-bold">
+        {score.home} - {score.away}
+      </div>
+      <div className="text-left">
+        <div className="font-bold">{isHomeTeam ? nextMatch.awayTeam.name : nextMatch.homeTeam.name}</div>
+        <div className="text-xs text-muted-foreground">Opponent</div>
+      </div>
+    </div>
+  );
+  
+  const renderMatchStats = () => (
+    <Card className="mt-4">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Match Stats</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          <div className="grid grid-cols-3 items-center">
+            <div className="text-right">{stats.possession[0]}%</div>
+            <div className="text-center text-xs text-muted-foreground">Possession</div>
+            <div className="text-left">{stats.possession[1]}%</div>
+          </div>
+          <div className="grid grid-cols-3 items-center">
+            <div className="text-right">{stats.shots[0]}</div>
+            <div className="text-center text-xs text-muted-foreground">Shots</div>
+            <div className="text-left">{stats.shots[1]}</div>
+          </div>
+          <div className="grid grid-cols-3 items-center">
+            <div className="text-right">{stats.shotsOnTarget[0]}</div>
+            <div className="text-center text-xs text-muted-foreground">Shots on Target</div>
+            <div className="text-left">{stats.shotsOnTarget[1]}</div>
+          </div>
+          <div className="grid grid-cols-3 items-center">
+            <div className="text-right">{stats.corners[0]}</div>
+            <div className="text-center text-xs text-muted-foreground">Corners</div>
+            <div className="text-left">{stats.corners[1]}</div>
+          </div>
+          <div className="grid grid-cols-3 items-center">
+            <div className="text-right">{stats.fouls[0]}</div>
+            <div className="text-center text-xs text-muted-foreground">Fouls</div>
+            <div className="text-left">{stats.fouls[1]}</div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+  
+  const renderMatchEvents = () => (
+    <Card className="mt-4">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base flex items-center">
+          <MessageSquare className="w-4 h-4 mr-2" />
+          Match Events
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="h-[20vh] overflow-y-auto space-y-2">
+          {matchEvents.length === 0 && (
+            <p className="text-muted-foreground text-sm italic">No events yet.</p>
+          )}
+          
+          {matchEvents
+            .slice()
+            .reverse()
+            .map(event => (
+              <div
+                key={event.id}
+                className={`text-sm p-2 border-l-2 ${
+                  event.type === 'goal' ? 'border-yellow-400 bg-yellow-400/10' : 
+                  event.type === 'card' ? 'border-red-400 bg-red-400/10' : 
+                  'border-gray-400 bg-gray-400/10'
+                }`}
+              >
+                <span className="font-mono text-xs mr-2">{event.minute}′</span>
+                {event.text}
+              </div>
+            ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+  
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="lg:col-span-2 space-y-4">
+        {renderMatchInfo()}
+        {renderControls()}
+        {renderPitch()}
+      </div>
+      
+      <div className="space-y-4">
+        <Tabs defaultValue="events">
+          <TabsList className="w-full">
+            <TabsTrigger value="events">Events</TabsTrigger>
+            <TabsTrigger value="stats">Stats</TabsTrigger>
+            <TabsTrigger value="tactics">Tactics</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="events">
+            {renderMatchEvents()}
+          </TabsContent>
+          
+          <TabsContent value="stats">
+            {renderMatchStats()}
+          </TabsContent>
+          
+          <TabsContent value="tactics">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Team Instructions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-3 gap-2">
+                    <Button variant="outline" size="sm" className="flex-1">
+                      <ArrowUp className="h-4 w-4 mr-1" />
+                      Attack
+                    </Button>
+                    <Button variant="outline" size="sm" className="flex-1">
+                      <Clipboard className="h-4 w-4 mr-1" />
+                      Balanced
+                    </Button>
+                    <Button variant="outline" size="sm" className="flex-1">
+                      <ArrowDown className="h-4 w-4 mr-1" />
+                      Defend
+                    </Button>
+                  </div>
+                  
+                  <div className="space-y-1">
+                    <Button variant="outline" size="sm" className="w-full justify-start">
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Counter Attack
+                    </Button>
+                    <Button variant="outline" size="sm" className="w-full justify-start">
+                      <Users className="h-4 w-4 mr-2" />
+                      Team Talk
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle className="text-base">Substitutions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {/* Player selection */}
+                <div className="space-y-2">
+                  <div className="text-sm font-medium">Select player to substitute:</div>
+                  <Select value={selectedPlayer || ""} onValueChange={setSelectedPlayer}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select player" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {positions
+                        .filter(p => p.team === (isHomeTeam ? 'home' : 'away'))
+                        .map(player => (
+                          <SelectItem key={player.id} value={player.id}>
+                            #{player.number} {player.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                  
+                  <div className="text-sm font-medium">Substitute with:</div>
+                  <Select 
+                    value={selectedSubstitute || ""} 
+                    onValueChange={setSelectedSubstitute}
+                    disabled={!selectedPlayer}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select substitute" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {substitutes[isHomeTeam ? 'home' : 'away'].map(sub => (
+                        <SelectItem key={sub.id} value={sub.id}>
+                          #{sub.number} {sub.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  
+                  <Button 
+                    className="w-full"
+                    disabled={!selectedPlayer || !selectedSubstitute || isPlaying}
+                    onClick={() => {
+                      if (selectedPlayer && selectedSubstitute) {
+                        // Find the selected player and substitute
+                        const playerToRemove = positions.find(p => p.id === selectedPlayer);
+                        const subToAdd = substitutes[isHomeTeam ? 'home' : 'away'].find(s => s.id === selectedSubstitute);
+                        
+                        if (playerToRemove && subToAdd) {
+                          // Update positions - replace player with substitute
+                          setPositions(prev => prev.map(p => 
+                            p.id === selectedPlayer 
+                              ? { ...subToAdd, x: playerToRemove.x, y: playerToRemove.y } 
+                              : p
+                          ));
+                          
+                          // Update substitutes - remove used substitute and add player to bench
+                          setSubstitutes(prev => {
+                            const team = isHomeTeam ? 'home' : 'away';
+                            return {
+                              ...prev,
+                              [team]: [
+                                ...prev[team].filter(s => s.id !== selectedSubstitute),
+                                { ...playerToRemove, x: 0, y: 0 }
+                              ]
+                            };
+                          });
+                          
+                          // Add substitution event
+                          setMatchEvents(prev => [...prev, {
+                            id: `event-${Date.now()}`,
+                            minute,
+                            type: 'sub',
+                            team: isHomeTeam ? 'home' : 'away',
+                            text: `Substitution: ${subToAdd.name} replaces ${playerToRemove.name}`
+                          }]);
+                          
+                          // Reset selections
+                          setSelectedPlayer(null);
+                          setSelectedSubstitute(null);
+                          
+                          toast("Substitution made", {
+                            description: `${subToAdd.name} has replaced ${playerToRemove.name}`
+                          });
+                        }
+                      }
+                    }}
+                  >
+                    Make Substitution
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+export default MatchSimulation;
