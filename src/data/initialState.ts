@@ -1,3 +1,4 @@
+
 import { GameState, Player, Team, TransferListing, Match, TableEntry, Message } from '@/contexts/GameContext';
 
 // Real Premier League player data
@@ -204,4 +205,305 @@ const createRealTeam = (id: string, name: string, data: any, reputation: number)
                     playerData.position === 'DEF' ? 'DEF' : 
                     playerData.position === 'MID' ? 'MID' : 'FWD';
     
-    players.push(generatePlayer(`${id}-p${index + 1}`, playerData,
+    players.push(generatePlayer(`${id}-p${index + 1}`, playerData, position, reputation));
+  });
+  
+  // Create team with real data
+  return {
+    id,
+    name,
+    shortName: teamData.shortName || name.substring(0, 3).toUpperCase(),
+    logo: `logos/${name.toLowerCase().replace(/\s+/g, '-')}.png`,
+    reputation,
+    players,
+    formation: '4-4-2',
+    tactics: {
+      style: 'balanced',
+      mentality: 'balanced',
+      width: 50,
+      tempo: 50,
+      pressing: 50
+    },
+    budget: {
+      transfer: Math.round(10000000 + (40000000 * reputation)), // 10M to 50M based on reputation
+      wage: Math.round(500000 + (1500000 * reputation)) // 500K to 2M per week based on reputation
+    },
+    colors: teamData.colors || { primary: '#0000FF', secondary: '#FFFFFF' }
+  };
+};
+
+// Generate random team if needed
+const generateTeam = (id: string, name: string, shortName: string, reputation: number): Team => {
+  // Simple team generation logic
+  const players: Player[] = [];
+  
+  // Generate a GK
+  players.push({
+    id: `${id}-p1`,
+    name: `GK ${shortName}`,
+    nationality: 'England',
+    age: 25 + Math.floor(Math.random() * 10),
+    position: 'GK',
+    value: Math.round(1000000 + (9000000 * reputation)),
+    wage: Math.round((1000000 + (9000000 * reputation)) / 52),
+    attributes: {
+      pace: 50 + Math.floor(Math.random() * 30),
+      shooting: 30 + Math.floor(Math.random() * 30),
+      passing: 60 + Math.floor(Math.random() * 30),
+      dribbling: 40 + Math.floor(Math.random() * 30),
+      defending: 30 + Math.floor(Math.random() * 30),
+      physical: 70 + Math.floor(Math.random() * 30)
+    },
+    form: 6 + Math.floor(Math.random() * 4),
+    morale: 6 + Math.floor(Math.random() * 4),
+    fitness: 85 + Math.floor(Math.random() * 15),
+    potential: 70 + Math.floor(Math.random() * 30)
+  });
+  
+  // Generate 4 DEF
+  for (let i = 0; i < 4; i++) {
+    players.push({
+      id: `${id}-p${i + 2}`,
+      name: `DEF ${i + 1} ${shortName}`,
+      nationality: 'England',
+      age: 20 + Math.floor(Math.random() * 15),
+      position: 'DEF',
+      value: Math.round(500000 + (7500000 * reputation)),
+      wage: Math.round((500000 + (7500000 * reputation)) / 52),
+      attributes: {
+        pace: 60 + Math.floor(Math.random() * 30),
+        shooting: 40 + Math.floor(Math.random() * 30),
+        passing: 50 + Math.floor(Math.random() * 30),
+        dribbling: 50 + Math.floor(Math.random() * 30),
+        defending: 70 + Math.floor(Math.random() * 30),
+        physical: 70 + Math.floor(Math.random() * 30)
+      },
+      form: 6 + Math.floor(Math.random() * 4),
+      morale: 6 + Math.floor(Math.random() * 4),
+      fitness: 85 + Math.floor(Math.random() * 15),
+      potential: 70 + Math.floor(Math.random() * 30)
+    });
+  }
+  
+  // Generate 4 MID
+  for (let i = 0; i < 4; i++) {
+    players.push({
+      id: `${id}-p${i + 6}`,
+      name: `MID ${i + 1} ${shortName}`,
+      nationality: 'England',
+      age: 20 + Math.floor(Math.random() * 15),
+      position: 'MID',
+      value: Math.round(700000 + (8300000 * reputation)),
+      wage: Math.round((700000 + (8300000 * reputation)) / 52),
+      attributes: {
+        pace: 60 + Math.floor(Math.random() * 30),
+        shooting: 60 + Math.floor(Math.random() * 30),
+        passing: 70 + Math.floor(Math.random() * 30),
+        dribbling: 70 + Math.floor(Math.random() * 30),
+        defending: 60 + Math.floor(Math.random() * 30),
+        physical: 60 + Math.floor(Math.random() * 30)
+      },
+      form: 6 + Math.floor(Math.random() * 4),
+      morale: 6 + Math.floor(Math.random() * 4),
+      fitness: 85 + Math.floor(Math.random() * 15),
+      potential: 70 + Math.floor(Math.random() * 30)
+    });
+  }
+  
+  // Generate 2 FWD
+  for (let i = 0; i < 2; i++) {
+    players.push({
+      id: `${id}-p${i + 10}`,
+      name: `FWD ${i + 1} ${shortName}`,
+      nationality: 'England',
+      age: 20 + Math.floor(Math.random() * 15),
+      position: 'FWD',
+      value: Math.round(1000000 + (14000000 * reputation)),
+      wage: Math.round((1000000 + (14000000 * reputation)) / 52),
+      attributes: {
+        pace: 70 + Math.floor(Math.random() * 30),
+        shooting: 70 + Math.floor(Math.random() * 30),
+        passing: 60 + Math.floor(Math.random() * 30),
+        dribbling: 70 + Math.floor(Math.random() * 30),
+        defending: 30 + Math.floor(Math.random() * 30),
+        physical: 60 + Math.floor(Math.random() * 30)
+      },
+      form: 6 + Math.floor(Math.random() * 4),
+      morale: 6 + Math.floor(Math.random() * 4),
+      fitness: 85 + Math.floor(Math.random() * 15),
+      potential: 70 + Math.floor(Math.random() * 30)
+    });
+  }
+  
+  return {
+    id,
+    name,
+    shortName,
+    logo: `logos/default.png`,
+    reputation,
+    players,
+    formation: '4-4-2',
+    tactics: {
+      style: 'balanced',
+      mentality: 'balanced',
+      width: 50,
+      tempo: 50,
+      pressing: 50
+    },
+    budget: {
+      transfer: Math.round(5000000 + (25000000 * reputation)),
+      wage: Math.round(300000 + (1200000 * reputation))
+    },
+    colors: { primary: '#0000FF', secondary: '#FFFFFF' }
+  };
+};
+
+// Create initial teams
+const createTeams = (): Team[] => {
+  const teams: Team[] = [];
+  
+  // Premier League teams
+  const premierLeagueTeams = [
+    { name: 'Manchester City', reputation: 0.95 },
+    { name: 'Arsenal', reputation: 0.90 },
+    { name: 'Liverpool', reputation: 0.90 },
+    { name: 'Chelsea', reputation: 0.85 },
+    { name: 'Manchester United', reputation: 0.85 },
+    { name: 'Tottenham Hotspur', reputation: 0.85 },
+    { name: 'Newcastle United', reputation: 0.80 },
+    { name: 'Aston Villa', reputation: 0.80 }
+  ];
+  
+  premierLeagueTeams.forEach(({ name, reputation }, index) => {
+    teams.push(createRealTeam(`team-${index + 1}`, name, premierLeagueData, reputation));
+  });
+  
+  return teams;
+};
+
+// Create initial transfer listings
+const createTransferListings = (teams: Team[]): TransferListing[] => {
+  const listings: TransferListing[] = [];
+  
+  teams.forEach(team => {
+    // List 1-3 random players for transfer from each team
+    const numListings = Math.floor(Math.random() * 3) + 1;
+    const teamPlayers = [...team.players];
+    
+    for (let i = 0; i < numListings; i++) {
+      if (teamPlayers.length === 0) break;
+      
+      const randomIndex = Math.floor(Math.random() * teamPlayers.length);
+      const player = teamPlayers.splice(randomIndex, 1)[0];
+      
+      // Don't list key players (high value)
+      if (player.value > 25000000) continue;
+      
+      listings.push({
+        id: `listing-${listings.length + 1}`,
+        player,
+        team,
+        askingPrice: Math.round(player.value * (1.1 + Math.random() * 0.5)), // 1.1-1.6x value
+        negotiable: Math.random() > 0.3 // 70% chance of being negotiable
+      });
+    }
+  });
+  
+  return listings;
+};
+
+// Create league table
+const createLeagueTable = (teams: Team[]): TableEntry[] => {
+  return teams.map(team => ({
+    teamId: team.id,
+    teamName: team.name,
+    played: 0,
+    won: 0,
+    drawn: 0,
+    lost: 0,
+    goalsFor: 0,
+    goalsAgainst: 0,
+    points: 0
+  }));
+};
+
+// Create fixtures/matches
+const createFixtures = (teams: Team[]): Match[] => {
+  const matches: Match[] = [];
+  
+  // Create a list of matchdays (each team plays each other team twice)
+  const teamCount = teams.length;
+  const matchesPerTeam = (teamCount - 1) * 2; // Home and away
+  
+  // Start date for season (August 1st)
+  const startDate = new Date('2023-08-01');
+  
+  // Simple round-robin tournament
+  teams.forEach((homeTeam, homeIndex) => {
+    teams.forEach((awayTeam, awayIndex) => {
+      if (homeIndex !== awayIndex) {
+        // Calculate date - spread matches throughout the season
+        const matchIndex = matches.length;
+        const daysToAdd = Math.floor(matchIndex / (teamCount / 2)) * 7; // One matchday per week
+        const matchDate = new Date(startDate);
+        matchDate.setDate(matchDate.getDate() + daysToAdd);
+        
+        matches.push({
+          id: `match-${matches.length + 1}`,
+          homeTeam,
+          awayTeam,
+          date: matchDate.toISOString().split('T')[0],
+          competition: 'Premier League',
+          played: false
+        });
+      }
+    });
+  });
+  
+  // Sort matches by date
+  matches.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  
+  return matches;
+};
+
+// Initial welcome messages
+const createInitialMessages = (): Message[] => {
+  return [
+    {
+      id: 'message-1',
+      date: '2023-08-01',
+      subject: 'Welcome to the Premier League',
+      content: 'Welcome to the Premier League. Your journey as a manager begins today. Good luck with the upcoming season!',
+      read: false,
+      important: true
+    },
+    {
+      id: 'message-2',
+      date: '2023-08-01',
+      subject: 'Transfer Window Open',
+      content: 'The summer transfer window is now open. You can negotiate deals for new players until August 31st.',
+      read: false,
+      important: true
+    }
+  ];
+};
+
+// Create the initial game state
+export const initialGameState: GameState = {
+  manager: null,
+  currentTeam: null,
+  teams: createTeams(),
+  transferListings: [],
+  upcomingMatches: [],
+  playedMatches: [],
+  date: '2023-08-01',
+  gameStarted: false,
+  leagueTable: [],
+  messages: createInitialMessages(),
+  transferWindowOpen: true
+};
+
+// Initialize transfer listings and matches after teams are created
+initialGameState.transferListings = createTransferListings(initialGameState.teams);
+initialGameState.upcomingMatches = createFixtures(initialGameState.teams);
+initialGameState.leagueTable = createLeagueTable(initialGameState.teams);
